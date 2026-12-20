@@ -1,0 +1,14 @@
+Copyright (c) 2026 NISHIO Hirokazu
+
+Except where noted below, the contents of this repository made by its authors
+(the analysis data in data/, the scripts, and the documentation) are licensed
+under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+Third-party content is not covered by this license:
+
+- The show Shirokuro Tsukenai Kaigi (白黒つけない会議), run by Cybozu and
+  pedantic, including its videos, images, subtitles and episode titles (the
+  `title` column of data/episodes.csv).
+- Viewers' comments and the opinions extracted from them on the show's
+  official site. data/audience.csv contains only counts, not their texts.

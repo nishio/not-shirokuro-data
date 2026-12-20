@@ -1,33 +1,45 @@
-# 白黒つけない会議のレバー位置と対話の分析データ
+# Shirokuro Tsukenai Kaigi: lever positions and dialogue analysis data
 
-初版 v0.1。2026年2月11日〜11月28日に公開された84本を対象に、番組画面に映ったレバー位置をAIで読み取り、大きな変化に先行する発言を分類した。動画の公開日とIDで対象を特定できる。各回のURLは episodes.csv にある。[番組](https://www.youtube.com/@not_shirokuro)・[番組側の分析紹介](https://x.com/dangphoto83/status/2129152647043440780)・[研究のねらい](https://x.com/nishio/status/2129163416069963863)
+[日本語](README_ja.md)
 
-## 使い方
+## The show
 
-まず data/episodes.csv から1回を選び、その video_id で data/readings.csv を絞る。同じ mark の行を seconds 順に読むと、その回における一人の位置の推移を追える。元動画のURL末尾に &t=秒数s を付けると場面に戻れる。A、B、C等の印はその回の中でだけ有効。数値は画面上の位置で、同じ100が全回で同じ主張を意味するわけではない。
+Shirokuro Tsukenai Kaigi ("a meeting that doesn't settle things in black and white") is a YouTube show run jointly by Cybozu and pedantic ([@not_shirokuro](https://www.youtube.com/@not_shirokuro), since February 2026). In each episode, guests discuss a question with two opposing sides, such as remote work and productivity, image-generating AI, or reselling. Each guest shows where they stand between the two sides with a lever on the screen, and moves it during the discussion. They also show their position at the start and at the end, so you can see how their positions moved through the discussion. For some episodes, the [official site](https://cybozu.co.jp/not-shirokuro/) publishes opinions extracted from viewers' comments with Kouchou AI.
 
-## ファイル（UTF-8 CSV、時刻は動画冒頭からの秒）
+These are analysis data that we made by reading the screens and subtitles of the published videos with AI. They are not official data of the show.
 
-- episodes.csv（84本）には動画ID、公開日、題名、元動画URLを収めた。
-- readings.csv（8,565行）の1行は1回の画像の読み取り。video_id、seconds、mark がキー。gauge_visible は目盛り表示の有無、value は画面から読んだ0〜100の値。目盛りなしの行は mark が空。value の空欄は欠測で、0は実際の値。映像上部を5秒刻みで調べ、変化の少ない区間から画像を選んで読んだため、行間隔は一定しない。全3,080区間を抽出し、公開表には2,922の動画・時刻の組がある。1,665行の値が空欄。隣り合う記録の間ずっと値が一定だったとは限らない。
-- positions.csv（259行）にはマークごとの始値・終値とそれぞれの読み取り時刻を収めた。start は最初の見出しが出た後の最初の有効値（見出しがない場合は原則3分以降）。初期位置50を拾う場合がある。start2 は事後に設けた別定義。開始10分以内に50を離れた各マークの初回離脱時刻を調べ、それらのうち最後の時刻以後で最初の有効値を使う。end は最後の有効値。1回の「開き」は各マークの最大値と最小値の差。
-- changes.csv（1,336行）には、5秒間隔の画像が3枚以上続く区間での、マークごとの位置変化を収めた。previous_seconds は比較元の読み取り時刻、seconds は新しい区間の開始時刻、before/after は値、delta は after − before。発言の瞬間や出演者が操作した瞬間の記録とは精度が異なる。
-- 変化の絶対値が20以上の936行に、AIが直前の字幕を読んで付けた flags がある。先頭が主分類。c 条件・場合分け、o その他の言い分・たとえ、f 事実・データ、a 相手の指摘を認める、e 経験談、s 自分の前提の振り返り、m 語の意味の違い、t その場で試す、x 判定困難または進行。doubtful が1なら目盛りやマークの読み違いの疑いあり、0ならその指摘なし。20未満の変化はこの発言分類の対象外で両列は空欄。発言分類は観察に対する解釈で、因果関係を確定するラベルではない。
-- audience.csv は広聴AIのある5回のみ。opinions は取り出した意見の数（人数やコメント数とは異なる）、topical は番組のお題に関する意見数、topical_matched はそのうち番組側のいずれかの論点と対応づけられた数。move_points は番組側の論点にした大きな動きの項目数、move_points_matched は1件以上の視聴者意見と対応した項目数。
+## These data
 
-## 初版の集計を再現する
+First version, v0.1. Covers the 84 episodes published from 2026-02-11 to 2026-11-28. AI read the lever positions shown on the screen, and classified what was said just before large changes. Each episode is identified by its publication date and video id; the URL of each episode is in `episodes.csv`. Links: [the show](https://www.youtube.com/@not_shirokuro), [the show's introduction of the analysis](https://x.com/dangphoto83/status/2129152647043440780) (Japanese), [the aim of the research](https://x.com/nishio/status/2129163416069963863) (Japanese).
 
-Python 3.11以上で python3 scripts/summary.py を実行する（追加パッケージ不要）。
+## How to use
 
-- 大きな変化のうち読み違いの疑いと主分類 x を除く866件で、条件・場合分けは178件、事実・データは143件。動かなかった場面には同じ発言分類を付けていない。
-- 同じ866件のうち、最終値が変化後より変化前の値に近いものは328件。一人に複数の変化がありうる。
-- start で終わりの開きが小さい回は65/84、start2 では74/84。番組の初期配置や中央への移動でも開きは変わる。
-- 視聴者意見を照合した5回では、大きな動きの50項目中49項目に対応する意見があった。逆に、お題に関する6,631意見のうち番組側の論点に対応したのは3,248件。分母の単位が異なる。
+Pick one episode from `data/episodes.csv` and filter `data/readings.csv` by its `video_id`. Reading the rows of one `mark` in order of `seconds` gives how one person's position moved in that episode. Add `&t=<seconds>s` to the end of the video URL to jump to that moment. Marks such as A, B and C are valid only within one episode. Values are positions on the screen: the same 100 does not mean the same claim across episodes.
 
-## 次回の更新
+## Files (UTF-8 CSV; times are seconds from the start of the video)
 
-動画IDをキーに追加する。チャンネルの動画ID一覧を1行1件で用意し、python3 scripts/new_videos.py < channel-ids.txt で未収録URLを抽出できる。yt-dlpを使用する場合は yt-dlp --flat-playlist --print id 'https://www.youtube.com/@not_shirokuro/videos' で一覧を取得できる。未収録の動画は対象回か確認し、同じ分析を実施する。編集済み・再公開の動画を同一回とみなすかは元動画を確認する。
+- `episodes.csv` (84 rows): video id, publication date, title and video URL.
+- `readings.csv` (8,565 rows): one row is one reading of an image. Keys are `video_id`, `seconds` and `mark`. `gauge_visible` says whether the scale was on screen; `value` is the 0–100 value read from the screen. Rows without a scale have an empty `mark`. An empty `value` is missing; 0 is a real value. The top of the video was checked every 5 seconds and images were chosen from stretches with little change, so the rows are not evenly spaced. All 3,080 stretches were extracted, and the published table has 2,922 (video, time) pairs. 1,665 rows have an empty value. The value did not necessarily stay the same between adjacent records.
+- `positions.csv` (259 rows): the start and end value of each mark, with the time each was read. `start` is the first valid value after the first heading appears (when there is no heading, as a rule after 3 minutes); it can pick up the initial position of 50. `start2` is a separate definition set afterwards: for each mark that left 50 within the first 10 minutes, take the time it first left, and use the first valid value after the latest of those times. `end` is the last valid value. The "spread" of an episode is the difference between the largest and smallest value among its marks.
+- `changes.csv` (1,336 rows): changes of each mark's position between stretches where three or more images 5 seconds apart continue. `previous_seconds` is the time of the reading compared against, `seconds` is the start of the new stretch, `before`/`after` are the values, and `delta` is after − before. The timing is less precise than a record of the moment something was said or the moment a guest moved the lever.
+- The 936 rows with an absolute change of 20 or more have `flags`, which AI assigned by reading the subtitles just before. The first letter is the main class: c condition / splitting into cases, o other argument or analogy, f fact / data, a acknowledging the other side's point, e personal experience, s reflecting on one's own premise, m difference in the meaning of words, t trying something on the spot, x hard to judge or moderation. `doubtful` is 1 when the scale or mark may have been misread, 0 when no such issue was noted. Changes under 20 were not classified, and both columns are empty. The classes are interpretations of what was observed, not labels that establish cause.
+- `audience.csv`: only the 5 episodes with Kouchou AI data. `opinions` is the number of opinions extracted (not the number of people or comments), `topical` is the number of opinions about the episode's question, and `topical_matched` is how many of those matched one of the show-side points. `move_points` is the number of show-side points made from large moves, and `move_points_matched` is how many of them matched one or more viewer opinions.
 
-分析のTSVを更新した後、python3 scripts/export.py 分析ディレクトリ 新しい出力ディレクトリ で公開列を抽出する。入力は episodes.tsv、lever/動画ID.tsv、lever/positions.tsv、lever/moves.tsv、lever/moves_read.tsv、followup/task2/{clusters,points_hits}.tsv。書き出し先には新しいディレクトリを指定する。前版と既存の動画ID・数値を比較し、訂正があれば対象回と変更理由を記録して版を上げる。視聴者意見の分析がない新規回にゼロ件の行は足さない。
+## Reproducing the first version's figures
 
-映像・画像・字幕・視聴者コメント本文は元動画など提供元を参照。分析データの再利用ライセンスは未指定です。
+Run `python3 scripts/summary.py` with Python 3.11 or later (no extra packages).
+
+- Of the large changes, leaving out those that may have been misread and those whose main class is x, there are 866: 178 are conditions / splitting into cases and 143 are facts / data. Moments without a move were not given the same classification.
+- Of the same 866, the final value is closer to the value before the change than after it in 328. One person can have several changes.
+- With `start`, the spread is smaller at the end in 65 of 84 episodes; with `start2`, in 74 of 84. The show's initial placement and moves toward the center also change the spread.
+- In the 5 episodes matched with viewer opinions, 49 of 50 points from large moves had a matching opinion. Conversely, of 6,631 opinions about the question, 3,248 matched a show-side point. The units of the denominators differ.
+
+## Next update
+
+Add episodes keyed by video id. Prepare the channel's video ids one per line, and `python3 scripts/new_videos.py < channel-ids.txt` lists the URLs not yet included. With yt-dlp, `yt-dlp --flat-playlist --print id 'https://www.youtube.com/@not_shirokuro/videos'` gives the list. Check whether each new video is an episode, and run the same analysis. Whether an edited or re-uploaded video counts as the same episode is decided by checking the original video.
+
+After updating the analysis TSVs, `python3 scripts/export.py <analysis directory> <new output directory>` extracts the published columns. The inputs are `episodes.tsv`, `lever/<video id>.tsv`, `lever/positions.tsv`, `lever/moves.tsv`, `lever/moves_read.tsv` and `followup/task2/{clusters,points_hits}.tsv`. Give a new directory as the output. Compare existing video ids and values with the previous version; if anything is corrected, record the episode and the reason, and raise the version. Do not add zero rows for new episodes without viewer-opinion analysis.
+
+## License
+
+The analysis data, scripts and documentation are licensed under CC BY 4.0 (`LICENSE`). The videos, images, subtitles, episode titles and the texts of viewer comments belong to their providers; refer to the original videos and other sources.
