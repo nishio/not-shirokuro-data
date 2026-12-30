@@ -38,6 +38,10 @@ def build(src, out):
     write(out, "episodes", "video_id publish_date title video_url",
           ((r["id"], date.fromisoformat(r["date"]), r["title"], "https://www.youtube.com/watch?v=" + r["id"]) for r in episodes))
     readings = []
+    fixes = lever / "fixes.tsv"  # readings whose digits were hidden and whose value was read from the position of the face
+    by_position = {(r["id"], int(r["frame"]), r["mark"]) for r in rows(fixes)} if fixes.exists() else set()
+    if not fixes.exists():
+        print("lever/fixes.tsv not found: every value is labelled digits")
     for e in episodes:
         i = e["id"]
         seen = set()
@@ -46,8 +50,10 @@ def build(src, out):
             assert (t, mark) not in seen and t == 5 * (int(r["frame"]) - 1)
             seen.add((t, mark))
             assert r["gauge"] in {"true", "false"} and (not value or 0 <= int(value) <= 100)
-            readings.append((i, t, mark, int(r["gauge"] == "true"), value))
-    write(out, "readings", "video_id seconds mark gauge_visible value", readings)
+            read_by = "" if not value else "position" if (i, int(r["frame"]), mark) in by_position else "digits"
+            readings.append((i, t, mark, int(r["gauge"] == "true"), value, read_by))
+    assert by_position <= {(i, t // 5 + 1, m) for i, t, m, _, value, _ in readings if value}
+    write(out, "readings", "video_id seconds mark gauge_visible value read_by", readings)
     ends = rows(lever / "positions.tsv")
     assert {r["id"] for r in ends} == ids and len({(r["id"],r["mark"]) for r in ends}) == len(ends)
     write(out, "positions", "video_id mark start start_seconds start2 start2_seconds end end_seconds",
